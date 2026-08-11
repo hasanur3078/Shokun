@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Our Special Space</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c20, #1a103c, #2b0c3a);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+    .bg-particles {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .particle {
+      position: absolute;
+      background: rgba(255, 105, 180, 0.4);
+      border-radius: 50%;
+      animation: float 8s infinite ease-in-out;
+    }
+    @keyframes float {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.3; }
+      50% { transform: translateY(-30px) scale(1.2); opacity: 0.8; }
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+      margin-top: 30px;
+      animation: fadeIn 1.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      background: linear-gradient(45deg, #ff758c, #ff7eb3);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 20px;
+    }
+    .input-box {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 25px;
+    }
+    input, textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: all 0.3s;
+    }
+    input:focus, textarea:focus {
+      border-color: #ff758c;
+      box-shadow: 0 0 12px rgba(255, 117, 140, 0.4);
+    }
+    textarea { resize: vertical; min-height: 90px; }
+    button {
+      padding: 12px;
+      background: linear-gradient(45deg, #ff758c, #ff7eb3);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: bold;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(255, 117, 140, 0.4);
+    }
+    .notes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+    .note-card {
+      background: rgba(255, 255, 255, 0.08);
+      border-left: 4px solid #ff758c;
+      padding: 15px;
+      border-radius: 10px;
+      animation: slideIn 0.4s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .note-author {
+      font-weight: bold;
+      color: #ff7eb3;
+      font-size: 0.9rem;
+      margin-bottom: 5px;
+    }
+    .note-text { font-size: 1rem; line-height: 1.4; word-wrap: break-word; }
+    .note-time { font-size: 0.75rem; color: rgba(255,255,255,0.4); margin-top: 8px; text-align: right; }
+  </style>
+</head>
+<body>
+  <div class="bg-particles" id="particles"></div>
+  <div class="container">
+    <h1>Our Secret Note Space ✨</h1>
+    <div class="input-box">
+      <input type="text" id="author" placeholder="Your Name or Nickname..." />
+      <textarea id="message" placeholder="Write a note..."></textarea>
+      <button onclick="sendNote()">Send Note 💕</button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database().ref('notes');
+
+    const container = document.getElementById('particles');
+    for (let i = 0; i < 25; i++) {
+      let p = document.createElement('div');
+      p.className = 'particle';
+      p.style.width = Math.random() * 8 + 4 + 'px';
+      p.style.height = p.style.width;
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.top = Math.random() * 100 + 'vh';
+      p.style.animationDuration = Math.random() * 5 + 5 + 's';
+      container.appendChild(p);
+    }
+
+    function sendNote() {
+      const author = document.getElementById('author').value.trim() || 'Anonymous';
+      const text = document.getElementById('message').value.trim();
+      if (!text) return;
+
+      db.push({
+        author: author,
+        text: text,
+        timestamp: new Date().toLocaleString()
+      });
+
+      document.getElementById('message').value = '';
+    }
+
+    db.on('value', (snapshot) => {
+      const notesList = document.getElementById('notesList');
+      notesList.innerHTML = '';
+      const data = snapshot.val();
+      if (data) {
+        Object.values(data).reverse().forEach(note => {
+          const card = document.createElement('div');
+          card.className = 'note-card';
+          card.innerHTML = `
+            <div class="note-author">${escapeHtml(note.author)}</div>
+            <div class="note-text">${escapeHtml(note.text)}</div>
+            <div class="note-time">${note.timestamp}</div>
+          `;
+          notesList.appendChild(card);
+        });
+      }
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>
